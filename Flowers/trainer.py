@@ -5,63 +5,76 @@ import torchvision.transforms as transforms
 from torch.utils.data import DataLoader
 import torch
 
+class_names = [
+    'pink primrose', 'hard-leaved pocket orchid', 'canterbury bells',
+    'sweet pea', 'english marigold', 'tiger lily', 'moon orchid',
+    'bird of paradise', 'monkshood', 'globe thistle', 'snapdragon',
+    "colt's foot", 'king protea', 'spear thistle', 'yellow iris',
+    'globe-flower', 'purple coneflower', 'peruvian lily', 'balloon flower',
+    'giant white arum lily', 'fire lily', 'pincushion flower', 'fritillary',
+    'red ginger', 'grape hyacinth', 'corn poppy', 'prince of wales feathers',
+    'stemless gentian', 'artichoke', 'sweet william', 'carnation',
+    'garden phlox', 'love in the mist', 'mexican aster', 'alpine sea holly',
+    'ruby-lipped cattleya', 'cape flower', 'great masterwort', 'siam tulip',
+    'lenten rose', 'barbeton daisy', 'daffodil', 'sword lily', 'poinsettia',
+    'bolero deep blue', 'wallflower', 'marigold', 'buttercup', 'oxeye daisy',
+    'common dandelion', 'petunia', 'wild pansy', 'primula', 'sunflower',
+    'pelargonium', 'bishop of llandaff', 'gaura', 'geranium', 'orange dahlia',
+    'pink-yellow dahlia', 'cautleya spicata', 'japanese anemone',
+    'black-eyed susan', 'silverbush', 'californian poppy', 'osteospermum',
+    'spring crocus', 'bearded iris', 'windflower', 'tree poppy', 'gazania',
+    'azalea', 'water lily', 'rose', 'thorn apple', 'morning glory',
+    'passion flower', 'lotus', 'toad lily', 'anthurium', 'frangipani',
+    'clematis', 'hibiscus', 'columbine', 'desert-rose', 'tree mallow',
+    'magnolia', 'cyclamen', 'watercress', 'canna lily', 'hippeastrum',
+    'bee balm', 'ball moss', 'foxglove', 'bougainvillea', 'camellia',
+    'mallow', 'mexican petunia', 'bromelia', 'blanket flower',
+    'trumpet creeper', 'blackberry lily'
+    ]
+
 class FlowersCNN(nn.Module):
     def __init__(self):
         super(FlowersCNN, self).__init__()
-        self.conv1 = nn.Conv2d(
+        self.features = nn.Sequential(
+            nn.Conv2d(
             in_channels=3,
             out_channels=32,
             kernel_size=3,
             padding=1
-        )
-        self.relu1 = nn.ReLU()
-        self.pool1 = nn.MaxPool2d(kernel_size=2, stride=2)
-
-        self.conv2 = nn.Conv2d(
+        ),
+        nn.ReLU(),
+        nn.MaxPool2d(kernel_size=2, stride=2),
+        nn.Conv2d(
             in_channels=32,
             out_channels=64,
             kernel_size=3,
             padding=1
-            )
-        self.relu2 = nn.ReLU()
-        self.pool2 = nn.MaxPool2d(kernel_size=2, stride=2)
-
-        self.conv3 = nn.Conv2d(
+            ),
+        nn.ReLu(),
+        nn.MaxPool2d(kernel_size=2, stride=2),
+        nn.Conv2d(
             in_channels=64,
             out_channels=128,
             kernel_size=3,
             padding=1
+        ),
+        nn.ReLU(),
+        nn.MaxPool2d(kernel_size=2, stride=2),
+        nn.MaxPool2d(kernel_size=4, stride=4)
         )
-        self.relu3 = nn.ReLU()
-        self.pool3 = nn.MaxPool2d(kernel_size=2, stride=2)
 
-        self.pool4 = nn.MaxPool2d(kernel_size=4, stride=4)
         self.flatten = nn.Flatten()
-        self.fc1 = nn.Linear(128 * 7 * 7, 512)
-        self.relu4 = nn.ReLU()
-        self.dropout = nn.Dropout(0.5)
-        self.fc2 = nn.Linear(512, 102)
+        self.fc = nn.Sequential(
+            nn.Linear(128*7*7*512),
+            nn.ReLU(),
+            nn.Dropout(0.5),
+            nn.Linear(512, 102)
+        )
 
     def forward(self, x):
-        x = self.conv1(x)
-        x = self.relu1(x)
-        x = self.pool1(x)
-
-        x = self.conv2(x)
-        x = self.relu2(x)
-        x = self.pool2(x)
-
-        x = self.conv3(x)
-        x = self.relu3(x)
-        x = self.pool3(x)
-
-        x = self.pool4(x)
-
-        x = self.flatten(x)
-        x = self.fc1(x)
-        x = self.relu4(x)
-        x = self.dropout(x)
-        x = self.fc2(x)
+        x = self.features(x)
+        x = self.flatten(x),
+        x = self.fc(x)
         return x
 
 class FlowersTrainer:
@@ -118,3 +131,15 @@ class FlowersTrainer:
             self.evaluate(self.val_loader)
         print('Testing..........')
         self.evaluate(self.test_loader)
+    
+    def save_model(self, save_path='model_checkpoint.pth', class_names=class_names):
+        checkpoint = {
+            'model_state_dict' : self.model.state_dict(),
+            'model_archictecture' : self.model.__class__.__name__,
+            'num_classes' : 102,
+            'class_names' : class_names,
+            'input_size': (224, 224)
+        }
+        torch.save(checkpoint, save_path)
+        print(f'Model saved to {save_path}')
+        
